@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học Viện Toán Học: Thám Hiểm Hình Khối</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f172a; color: #f1f5f9; background-image: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);}
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .hidden-element { display: none !important; }
+        .glass-card { background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(12px); border: 1px solid #334155; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .hud-bar { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px); background: rgba(15, 23, 42, 0.9); border-bottom: 2px solid #38bdf8;}
+        .choice-btn { background-color: #1e293b; color: #f8fafc; border: 1px solid #475569; transition: all 0.2s; }
+        .choice-btn:hover:not(.disabled) { background-color: #334155; border-color: #38bdf8; }
+        .choice-btn.correct { background-color: #064e3b; border-color: #10b981; color: #a7f3d0; }
+        .choice-btn.incorrect { background-color: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+        .choice-btn.disabled { pointer-events: none; opacity: 0.7; }
+        svg text { font-family: 'Courier New', Courier, monospace; font-size: 16px; font-weight: bold; fill: #e2e8f0; }
+        .image-placeholder { background: #334155; border: 2px dashed #475569; border-radius: 0.5rem; display: flex; justify-content: center; align-items: center; min-height: 150px; color: #94a3b8; font-style: italic; }
+        .formula-box { background: rgba(14, 165, 233, 0.1); border: 1px solid #38bdf8; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="fixed inset-0 bg-slate-900 flex flex-col justify-center items-center z-50 p-4">
+        <div class="glass-card p-8 md:p-12 text-center max-w-2xl fade-in">
+            <i class="fa-solid fa-user-astronaut text-6xl text-sky-400 mb-6"></i>
+            <h1 class="text-3xl md:text-4xl font-black text-white mb-4">CHIẾN DỊCH: KIẾN TRÚC SƯ VŨ TRỤ</h1>
+            <p class="text-lg text-slate-300 mb-6">Kính chào Chỉ huy! Trạm không gian Alpha đang cần thiết kế các khoang chứa, lõi năng lượng và phân tích bản vẽ. Hệ thống cấp cho bạn <strong>25 phút</strong> dưỡng khí để thực hiện.</p>
+            <ul class="text-left bg-slate-800 p-4 rounded-lg mb-8 space-y-2 font-medium text-sky-200">
+                <li><i class="fa-solid fa-stopwatch text-sky-400 mr-2"></i> Dưỡng khí (Thời gian): 25:00</li>
+                <li><i class="fa-solid fa-bolt text-yellow-400 mr-2"></i> Trả lời đúng lần đầu: +10 Năng lượng (XP)</li>
+                <li><i class="fa-solid fa-list-check text-emerald-400 mr-2"></i> Tổng cộng 15 thử thách khám phá & giả lập</li>
+            </ul>
+            <button onclick="startGame()" class="bg-sky-500 text-white font-bold text-xl px-8 py-4 rounded-full shadow-lg shadow-sky-500/50 hover:bg-sky-400 hover:scale-105 transition transform">
+                KÍCH HOẠT HỆ THỐNG <i class="fa-solid fa-power-off ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main HUD (Sticky Top) -->
+    <div id="hud" class="hud-bar hidden-element p-4 shadow-sm">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div class="font-bold text-lg md:text-xl text-sky-400 tracking-wider">
+                <i class="fa-solid fa-satellite text-sky-300 mr-2"></i>TÀU ALPHA - KHỐI 7
+            </div>
+            <div class="flex space-x-4 md:space-x-6 text-sm md:text-base">
+                <div class="font-black text-rose-400 bg-rose-950/50 px-4 py-1 rounded-full border border-rose-900" id="timer-display">
+                    <i class="fa-solid fa-stopwatch mr-2"></i>25:00
+                </div>
+                <div class="font-black text-yellow-400 bg-yellow-950/50 px-4 py-1 rounded-full border border-yellow-900">
+                    <i class="fa-solid fa-bolt mr-2"></i>Năng lượng: <span id="score-display">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div id="main-content" class="max-w-5xl mx-auto p-4 md:p-8 hidden-element mt-4">
+        
+        <!-- Navigation -->
+        <div class="flex flex-wrap justify-center gap-4 mb-8">
+            <button onclick="switchTab('tab-hhcn')" id="btn-hhcn" class="px-4 py-3 rounded-lg font-bold bg-sky-600 text-white shadow-lg shadow-sky-900 transition border border-sky-400">
+                <i class="fa-solid fa-box mr-2"></i>KHOANG CHỨA
+            </button>
+            <button onclick="switchTab('tab-hlp')" id="btn-hlp" class="px-4 py-3 rounded-lg font-bold bg-slate-800 text-slate-500 shadow-md transition opacity-50 cursor-not-allowed border border-slate-700" disabled>
+                <i class="fa-solid fa-lock mr-2" id="icon-lock-hlp"></i>LÕI NĂNG LƯỢNG
+            </button>
+            <button onclick="switchTab('tab-khaitrien')" id="btn-khaitrien" class="px-4 py-3 rounded-lg font-bold bg-slate-800 text-slate-500 shadow-md transition opacity-50 cursor-not-allowed border border-slate-700" disabled>
+                <i class="fa-solid fa-lock mr-2" id="icon-lock-khaitrien"></i>BẢN VẼ PHẲNG
+            </button>
+            <button onclick="switchTab('tab-exam')" id="btn-exam" class="px-4 py-3 rounded-lg font-bold bg-slate-800 text-slate-500 shadow-md transition opacity-50 cursor-not-allowed border border-slate-700" disabled>
+                <i class="fa-solid fa-lock mr-2" id="icon-lock-exam"></i>PHÒNG GIẢ LẬP
+            </button>
+        </div>
+
+        <!-- ======================= PHẦN 1: HÌNH HỘP CHỮ NHẬT ======================= -->
+        <div id="tab-hhcn" class="space-y-8">
+            
+            <div class="glass-card p-6 border-l-4 border-sky-400">
+                <h2 class="text-2xl font-bold text-sky-300 mb-4"><i class="fa-solid fa-radar mr-2 animate-pulse"></i>QUÉT RA-ĐA: CẤU TRÚC KHOANG CHỨA</h2>
+                <div class="mb-4 text-slate-300">
+                    <p>Hãy nhìn vào <strong>căn phòng bạn đang ngồi</strong> hoặc lấy một <strong>hộp bánh</strong> làm mẫu vật. Đếm và nhập các thông số vật lý:</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-800/50 p-4 rounded-lg">
+                    <div>
+                        <label class="block font-semibold mb-2 text-sky-200">1. Số góc nhọn (Đỉnh):</label>
+                        <select id="hhcn-dinh" onchange="checkExploration()" class="w-full p-2 rounded bg-slate-700 text-white border-slate-600 outline-none">
+                            <option value="">- Chọn -</option><option value="6">6 đỉnh</option><option value="8">8 đỉnh</option><option value="12">12 đỉnh</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-2 text-sky-200">2. Số mép viền (Cạnh):</label>
+                        <select id="hhcn-canh" onchange="checkExploration()" class="w-full p-2 rounded bg-slate-700 text-white border-slate-600 outline-none">
+                            <option value="">- Chọn -</option><option value="8">8 cạnh</option><option value="10">10 cạnh</option><option value="12">12 cạnh</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-2 text-sky-200">3. Số bức tường (Mặt):</label>
+                        <select id="hhcn-mat" onchange="checkExploration()" class="w-full p-2 rounded bg-slate-700 text-white border-slate-600 outline-none">
+                            <option value="">- Chọn -</option><option value="4">4 mặt</option><option value="6">6 mặt</option><option value="8">8 mặt</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="explore-feedback" class="mt-4 font-bold text-sky-400 hidden-element bg-slate-800 p-3 rounded"></div>
+            </div>
+
+            <div id="hhcn-theory" class="glass-card p-6 border-l-4 border-emerald-400 hidden-element fade-in">
+                <h2 class="text-2xl font-bold text-emerald-400 mb-4"><i class="fa-solid fa-database mr-2"></i>DỮ LIỆU CỐT LÕI TỪ HỆ THỐNG</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <!-- SVG Chuẩn: Các nét đứt xuất phát từ góc khuất D(80,130) -->
+                    <div class="bg-slate-800 p-4 rounded border border-slate-600 flex justify-center relative">
+                        <svg viewBox="0 0 250 200" class="w-full max-w-sm text-emerald-400">
+                            <!-- Nét đứt (Che khuất) xuất phát từ D(80,130) -->
+                            <line x1="80" y1="130" x2="40" y2="160" stroke="currentColor" stroke-dasharray="5,5" stroke-width="2"/>
+                            <line x1="80" y1="130" x2="180" y2="130" stroke="currentColor" stroke-dasharray="5,5" stroke-width="2"/>
+                            <line x1="80" y1="130" x2="80" y2="50" stroke="currentColor" stroke-dasharray="5,5" stroke-width="2"/>
+                            
+                            <!-- Các mặt hiện hình (Solid) -->
+                            <polygon points="40,160 140,160 140,80 40,80" fill="rgba(16, 185, 129, 0.1)" stroke="currentColor" stroke-width="2"/>
+                            <polygon points="40,80 140,80 180,50 80,50" fill="rgba(16, 185, 129, 0.3)" stroke="currentColor" stroke-width="2"/>
+                            <polygon points="140,160 180,130 180,50 140,80" fill="rgba(16, 185, 129, 0.2)" stroke="currentColor" stroke-width="2"/>
+
+                            <!-- Tên Đỉnh -->
+                            <text x="25" y="170">A</text> <text x="145" y="170">B</text> <text x="185" y="135">C</text> <text x="65" y="135">D</text>  
+                            <text x="25" y="75">A'</text> <text x="145" y="75">B'</text> <text x="185" y="45">C'</text> <text x="65" y="45">D'</text>  
+                        </svg>
+                        <div class="absolute bottom-2 right-2 text-xs text-slate-400 italic">Mô hình toán học: Hình hộp chữ nhật ABCD.A'B'C'D'</div>
+                    </div>
+
+                    <div class="space-y-3 text-lg text-slate-300">
+                        <p class="text-emerald-300 font-bold">Kí hiệu: ABCD.A'B'C'D'</p>
+                        <ul class="list-disc pl-5 space-y-2">
+                            <li><strong>8 Đỉnh:</strong> Các góc A, B, C, D, A', B', C', D'. (Đỉnh D bị khuất bên trong).</li>
+                            <li><strong>12 Cạnh:</strong> Gồm 4 chiều dài, 4 chiều rộng và 4 chiều cao đứng. Cạnh nét đứt là cạnh bị che lấp bởi các mặt ngoài.</li>
+                            <li><strong>6 Mặt:</strong> Đều là hình chữ nhật (Ví dụ: mặt đáy ABCD). Hai mặt đối diện luôn song song và bằng nhau.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Luyện tập 1-2 -->
+                <h3 class="font-bold text-xl mt-10 mb-4 border-b border-slate-600 pb-2 text-yellow-400">GIẢI QUYẾT TÌNH HUỐNG THỰC TẾ</h3>
+                <div class="space-y-6">
+                    <div class="bg-slate-800 p-5 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-3 text-white">Câu 1: Kĩ sư cần làm một bể cá thủy tinh dạng Hình hộp chữ nhật. Cần dùng các thanh nhôm để bọc viền bảo vệ TẤT CẢ CÁC CẠNH của bể. Hỏi cần bao nhiêu thanh nhôm?</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="q1-opts">
+                            <button onclick="answerQuestion('q1', this, false, 'Sai! 6 là số mặt kính (trước, sau, nắp, đáy, trái, phải).')" class="choice-btn p-3 rounded">A. 6 thanh</button>
+                            <button onclick="answerQuestion('q1', this, false, 'Chưa đủ! 8 thanh mới chỉ bọc được nắp và đáy, quên bọc 4 cột đứng rồi.')" class="choice-btn p-3 rounded">B. 8 thanh</button>
+                            <button onclick="answerQuestion('q1', this, true, 'Hoàn hảo! 4 thanh dài + 4 thanh rộng + 4 thanh cao = 12 thanh bảo vệ!')" class="choice-btn p-3 rounded">C. 12 thanh</button>
+                            <button onclick="answerQuestion('q1', this, false, 'Sai! 4 thanh là không thể tạo thành khung hộp.')" class="choice-btn p-3 rounded">D. 4 thanh</button>
+                        </div>
+                        <div id="hint-q1" class="mt-3 text-sm font-medium hidden-element"></div>
+                    </div>
+                    
+                    <div class="bg-slate-800 p-5 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-3 text-white">Câu 2: Nhìn vào mô hình ABCD.A'B'C'D' ở trên. Nếu máy phát điện nằm ở mặt sàn (đáy) ABCD, thì máy hút mùi cần lắp ở mặt TRẦN NHÀ đối diện. Đó là mặt nào?</p>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-2" id="q2-opts">
+                            <button onclick="answerQuestion('q2', this, false, 'Sai! Mặt ABB\'A\' là bức tường phía trước, không phải trần nhà.')" class="choice-btn p-3 rounded">A. ABB'A'</button>
+                            <button onclick="answerQuestion('q2', this, false, 'Sai! Mặt BCC\'B\' là bức tường bên tay phải.')" class="choice-btn p-3 rounded">B. BCC'B'</button>
+                            <button onclick="answerQuestion('q2', this, true, 'Chính xác! A\'B\'C\'D\' là mặt trần phía trên, song song và đối diện với sàn ABCD.')" class="choice-btn p-3 rounded">C. A'B'C'D'</button>
+                        </div>
+                        <div id="hint-q2" class="mt-3 text-sm font-medium hidden-element"></div>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button id="unlock-hlp-btn" onclick="unlockHLP()" class="hidden-element bg-purple-600 text-white font-bold py-4 px-10 rounded-full animate-bounce hover:bg-purple-500 shadow-lg shadow-purple-500/50">
+                        <i class="fa-solid fa-key mr-2"></i>MỞ KHÓA THIẾT KẾ LÕI NĂNG LƯỢNG
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================= PHẦN 2: HÌNH LẬP PHƯƠNG ======================= -->
+        <div id="tab-hlp" class="space-y-8 hidden-element">
+            
+            <div class="glass-card p-6 border-l-4 border-purple-500 fade-in">
+                <h2 class="text-2xl font-bold text-purple-400 mb-4"><i class="fa-solid fa-microchip mr-2"></i>NHIỆM VỤ ĐẶC BIỆT: TÌM KIẾM SỰ HOÀN HẢO</h2>
+                <div class="mb-4 text-slate-300">
+                    <p>Lõi năng lượng lượng tử yêu cầu một thiết kế cân bằng tuyệt đối: <strong>Hình Lập Phương</strong> (như khối Rubik).</p>
+                </div>
+                
+                <div class="bg-purple-900/30 p-5 border border-purple-500/50 rounded-lg">
+                    <p class="font-semibold mb-3 text-white">Câu 3: Hình lập phương thực chất cũng là một Hình hộp chữ nhật, nhưng có điểm gì "hoàn hảo" hơn? TẤT CẢ CÁC MẶT của khối Rubik đều là hình gì?</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="q3-opts">
+                        <button onclick="answerQuestion('q3', this, false, 'Sai! Hình thoi có góc nhọn/tù, trong khi khối Rubik vuông vức 90 độ.')" class="choice-btn p-3 rounded font-bold">Hình thoi</button>
+                        <button onclick="answerQuestion('q3', this, true, 'Đúng! Sự hoàn hảo là cả 6 mặt đều là Hình Vuông tuyệt đối!')" class="choice-btn p-3 rounded font-bold">Hình vuông</button>
+                        <button onclick="answerQuestion('q3', this, false, 'Sai! Nếu là hình chữ nhật dài thì khối Rubik sẽ bị méo.')" class="choice-btn p-3 rounded font-bold">Hình chữ nhật</button>
+                    </div>
+                    <div id="hint-q3" class="mt-3 text-sm font-medium hidden-element"></div>
+                </div>
+            </div>
+
+            <div id="hlp-theory" class="glass-card p-6 border-l-4 border-pink-500 hidden-element fade-in">
+                <h2 class="text-2xl font-bold text-pink-400 mb-4"><i class="fa-solid fa-cube mr-2"></i>GIẢI MÃ CẤU TRÚC HÌNH LẬP PHƯƠNG</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="space-y-4 text-lg text-slate-300">
+                        <div class="bg-pink-900/20 p-4 rounded border border-pink-700/50">
+                            <ul class="list-disc pl-5 space-y-2">
+                                <li>Kế thừa mọi đặc điểm: <strong>8 đỉnh, 12 cạnh, 6 mặt</strong>.</li>
+                                <li><strong class="text-pink-400">SỰ KHÁC BIỆT CỐT LÕI:</strong>
+                                    <br><i class="fa-solid fa-arrow-right text-pink-500 mr-1"></i> 6 mặt đều là <strong>Hình Vuông bằng nhau</strong>.
+                                    <br><i class="fa-solid fa-arrow-right text-pink-500 mr-1"></i> 12 cạnh đều <strong>Dài bằng nhau</strong>.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- SVG Chuẩn -->
+                    <div class="bg-slate-800 p-4 rounded border border-slate-600 flex justify-center relative">
+                        <svg viewBox="0 0 200 200" class="w-full max-w-xs text-pink-500">
+                            <!-- Nét đứt bị khuất -->
+                            <line x1="85" y1="130" x2="50" y2="160" stroke="currentColor" stroke-dasharray="5,5" stroke-width="2"/>
+                            <line x1="85" y1="130" x2="155" y2="130" stroke="currentColor" stroke-dasharray="5,5" stroke-width="2"/>
+                            <line x1="85" y1="130" x2="85" y2="60" stroke="currentColor" stroke-dasharray="5,5" stroke-width="2"/>
+                            
+                            <!-- Các mặt hiện -->
+                            <polygon points="50,160 120,160 120,90 50,90" fill="rgba(236, 72, 153, 0.1)" stroke="currentColor" stroke-width="2"/>
+                            <polygon points="50,90 120,90 155,60 85,60" fill="rgba(236, 72, 153, 0.3)" stroke="currentColor" stroke-width="2"/>
+                            <polygon points="120,160 155,130 155,60 120,90" fill="rgba(236, 72, 153, 0.2)" stroke="currentColor" stroke-width="2"/>
+
+                            <!-- Tên Đỉnh -->
+                            <text x="35" y="170">M</text> <text x="125" y="170">N</text> <text x="160" y="135">P</text> <text x="70" y="135">Q</text>
+                            <text x="35" y="85">E</text> <text x="125" y="85">F</text> <text x="160" y="55">G</text> <text x="70" y="55">H</text>
+                        </svg>
+                        <div class="absolute bottom-2 right-2 text-xs text-slate-400 italic">Hình lập phương MNPQ.EFGH</div>
+                    </div>
+                </div>
+
+                <div class="space-y-6 mt-6">
+                    <div class="bg-slate-800 p-5 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-3 text-white">Câu 4: Cần dán tấm cách nhiệt lên toàn bộ vỏ ngoài của Lõi năng lượng (Hình lập phương). Hỏi phải dán bao nhiêu mặt hình vuông?</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="q4-opts">
+                            <button onclick="answerQuestion('q4', this, false, 'Sai! Dán 4 mặt thì sẽ hở nắp và đáy.')" class="choice-btn p-3 rounded">4 mặt</button>
+                            <button onclick="answerQuestion('q4', this, false, 'Sai! Hình lập phương không chỉ có 5 mặt.')" class="choice-btn p-3 rounded">5 mặt</button>
+                            <button onclick="answerQuestion('q4', this, true, 'Chuẩn xác! Hình lập phương luôn có 6 mặt bao quanh kín khít.')" class="choice-btn p-3 rounded">6 mặt</button>
+                            <button onclick="answerQuestion('q4', this, false, 'Sai! Có 8 đỉnh chứ KHÔNG phải 8 mặt.')" class="choice-btn p-3 rounded">8 mặt</button>
+                        </div>
+                        <div id="hint-q4" class="mt-3 text-sm font-medium hidden-element"></div>
+                    </div>
+                    
+                    <div class="bg-slate-800 p-5 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-3 text-white">Câu 5: Nhìn vào mô hình lập phương MNPQ.EFGH, đo được cạnh MN = 5cm. Hỏi cạnh FG (nằm ở trên cùng phía sau) dài bao nhiêu cm?</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2" id="q5-opts">
+                            <button onclick="answerQuestion('q5', this, false, 'Sai! Hình lập phương có một quy luật về độ dài cạnh rất nghiêm ngặt.')" class="choice-btn p-3 rounded text-left">A. Không biết được.</button>
+                            <button onclick="answerQuestion('q5', this, true, 'Đỉnh cao! Tính chất cốt lõi của Hình lập phương là TẤT CẢ 12 CẠNH ĐỀU BẰNG NHAU.')" class="choice-btn p-3 rounded text-left">B. Chắc chắn là 5cm.</button>
+                            <button onclick="answerQuestion('q5', this, false, 'Sai! Nếu dài hơn 5cm nó sẽ biến thành Hình hộp chữ nhật.')" class="choice-btn p-3 rounded text-left">C. Dài hơn 5cm.</button>
+                        </div>
+                        <div id="hint-q5" class="mt-3 text-sm font-medium hidden-element"></div>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button id="unlock-khaitrien-btn" onclick="unlockKhaiTrien()" class="hidden-element bg-indigo-600 text-white font-bold py-4 px-10 rounded-full animate-bounce hover:bg-indigo-500 shadow-lg shadow-indigo-500/50">
+                        <i class="fa-solid fa-map mr-2"></i>MỞ KHÓA BẢN VẼ PHẲNG
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================= PHẦN 3: HÌNH KHAI TRIỂN ======================= -->
+        <div id="tab-khaitrien" class="space-y-8 hidden-element">
+            <div class="glass-card p-6 border-l-4 border-indigo-400 fade-in">
+                <h2 class="text-2xl font-bold text-indigo-400 mb-4"><i class="fa-solid fa-scissors mr-2"></i>PHÂN TÍCH BẢN VẼ PHẲNG (HÌNH KHAI TRIỂN)</h2>
+                <div class="mb-6 text-slate-300">
+                    <p>Thưa Chỉ huy, để tiết kiệm diện tích trên tàu vũ trụ, các thùng hàng khi không dùng sẽ được cắt dọc theo một số cạnh và trải phẳng ra. Mặt phẳng lưới nhận được gọi là <strong>Hình Khai Triển</strong>.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <!-- Khai triển Hình Lập Phương -->
+                    <div class="bg-slate-800 p-5 rounded-lg border border-slate-700 flex flex-col items-center">
+                        <h3 class="font-bold text-pink-400 mb-4">KHAI TRIỂN HÌNH LẬP PHƯƠNG</h3>
+                        <svg viewBox="0 0 200 160" class="w-full max-w-xs">
+                            <!-- 6 hình vuông (cạnh 40) tạo thành hình chữ thập -->
+                            <rect x="80" y="0" width="40" height="40" fill="#ec4899" stroke="#fff" stroke-width="2"/> <!-- Top -->
+                            <rect x="40" y="40" width="40" height="40" fill="#db2777" stroke="#fff" stroke-width="2"/> <!-- Left -->
+                            <rect x="80" y="40" width="40" height="40" fill="#be185d" stroke="#fff" stroke-width="2"/> <!-- Center -->
+                            <rect x="120" y="40" width="40" height="40" fill="#db2777" stroke="#fff" stroke-width="2"/> <!-- Right -->
+                            <rect x="160" y="40" width="40" height="40" fill="#ec4899" stroke="#fff" stroke-width="2"/> <!-- Far Right/Back -->
+                            <rect x="80" y="80" width="40" height="40" fill="#9d174d" stroke="#fff" stroke-width="2"/> <!-- Bottom -->
+                        </svg>
+                        <p class="text-sm text-slate-400 mt-4 text-center">Bao gồm <strong>6 hình vuông</strong> giống hệt nhau.</p>
+                    </div>
+
+                    <!-- Khai triển Hình Hộp Chữ Nhật -->
+                    <div class="bg-slate-800 p-5 rounded-lg border border-slate-700 flex flex-col items-center">
+                        <h3 class="font-bold text-emerald-400 mb-4">KHAI TRIỂN HÌNH HỘP CHỮ NHẬT</h3>
+                        <svg viewBox="0 0 260 160" class="w-full max-w-xs">
+                            <!-- Cặp 1: Xanh nhạt (Đáy và Trần) 60x30 -->
+                            <rect x="60" y="10" width="60" height="30" fill="#6ee7b7" stroke="#fff" stroke-width="2"/> <!-- Trần -->
+                            <rect x="60" y="90" width="60" height="30" fill="#6ee7b7" stroke="#fff" stroke-width="2"/> <!-- Đáy -->
+                            
+                            <!-- Cặp 2: Xanh đậm (Mặt trước và sau) 60x50 -->
+                            <rect x="60" y="40" width="60" height="50" fill="#10b981" stroke="#fff" stroke-width="2"/> <!-- Trước -->
+                            <rect x="160" y="40" width="60" height="50" fill="#10b981" stroke="#fff" stroke-width="2"/> <!-- Sau -->
+                            
+                            <!-- Cặp 3: Xanh lơ (Hai mặt bên) 40x50 -->
+                            <rect x="20" y="40" width="40" height="50" fill="#047857" stroke="#fff" stroke-width="2"/> <!-- Trái -->
+                            <rect x="120" y="40" width="40" height="50" fill="#047857" stroke="#fff" stroke-width="2"/> <!-- Phải -->
+                        </svg>
+                        <p class="text-sm text-slate-400 mt-4 text-center">Bao gồm <strong>6 hình chữ nhật</strong>, trong đó có <strong class="text-white">3 cặp mặt đối diện</strong> bằng nhau (các mặt cùng màu).</p>
+                    </div>
+                </div>
+
+                <div class="text-center bg-indigo-900/40 p-4 rounded border border-indigo-500/50">
+                    <p class="text-lg text-indigo-200 font-bold mb-4">Chỉ huy đã ghi nhớ cấu trúc của các bản vẽ này chưa?</p>
+                    <button id="unlock-exam-btn" onclick="unlockExam()" class="bg-yellow-500 text-slate-900 font-black py-4 px-10 rounded-full hover:bg-yellow-400 shadow-lg shadow-yellow-500/30 transition transform hover:scale-105">
+                        <i class="fa-solid fa-check-double mr-2"></i>ĐÃ NẮM RÕ - ĐI TỚI PHÒNG GIẢ LẬP
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================= PHẦN 4: PHÒNG GIẢ LẬP (10 CÂU THỰC CHIẾN) ======================= -->
+        <div id="tab-exam" class="space-y-6 hidden-element">
+            <div class="glass-card p-6 border-l-4 border-yellow-400 fade-in">
+                <h2 class="text-2xl font-bold text-yellow-400 mb-4"><i class="fa-solid fa-shield-halved mr-2"></i>SÁT HẠCH CUỐI CÙNG (CÁC YẾU TỐ CỦA HÌNH KHỐI)</h2>
+                
+                <div class="formula-box text-sky-200">
+                    <h3 class="font-bold text-lg mb-2 text-white"><i class="fa-solid fa-book mr-2"></i>TÀI LIỆU HỖ TRỢ</h3>
+                    <div class="grid grid-cols-1 gap-2 text-sm">
+                         <p>• Hình hộp chữ nhật và hình lập phương đều có chung số lượng về đỉnh, cạnh và mặt là: <strong>8 đỉnh, 12 cạnh, 6 mặt.</strong></p>
+                         <p>• <strong>Hình khai triển</strong> là mặt phẳng lưới được tạo ra khi trải phẳng tất cả các mặt của hình khối ra.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Q6 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 6: Hình hộp chữ nhật và hình lập phương đều có chung số lượng về đỉnh, cạnh và mặt. Khẳng định nào sau đây chỉ ra đúng số lượng các yếu tố đó?</p>
+                        <div class="grid grid-cols-2 gap-2" id="q6-opts">
+                            <button onclick="answerQuestion('q6', this, true, 'Đúng! Đây là cấu trúc chuẩn của mọi khối hộp chữ nhật và khối lập phương.')" class="choice-btn p-3 rounded text-left">A. 12 cạnh, 8 đỉnh, 6 mặt</button>
+                            <button onclick="answerQuestion('q6', this, false, 'Sai! Phương án này đã hoán đổi số lượng của cạnh và đỉnh cho nhau.')" class="choice-btn p-3 rounded text-left">B. 8 cạnh, 12 đỉnh, 6 mặt</button>
+                            <button onclick="answerQuestion('q6', this, false, 'Sai! Khối hộp chỉ có 6 bức tường bao quanh (mặt), không phải 12 mặt.')" class="choice-btn p-3 rounded text-left">C. 6 cạnh, 8 đỉnh, 12 mặt</button>
+                            <button onclick="answerQuestion('q6', this, false, 'Sai! Hình hộp có 8 góc nhọn (đỉnh), không phải 6 đỉnh.')" class="choice-btn p-3 rounded text-left">D. 12 cạnh, 6 đỉnh, 8 mặt</button>
+                        </div>
+                        <div id="hint-q6" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q7 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 7: Cho hình hộp chữ nhật ABCD.A'B'C'D'. Nhóm các cạnh nào sau đây có cùng độ dài (đều là chiều cao của hình hộp)?</p>
+                        <div class="grid grid-cols-2 gap-2" id="q7-opts">
+                            <button onclick="answerQuestion('q7', this, true, 'Chính xác! Bốn cạnh này đóng vai trò là 4 cột đứng (chiều cao) nên luôn song song và bằng nhau.')" class="choice-btn p-3 rounded text-left">A. AA', BB', CC', DD'</button>
+                            <button onclick="answerQuestion('q7', this, false, 'Sai! Đây là 3 kích thước khác nhau xuất phát từ cùng đỉnh A (chiều dài, rộng, cao).')" class="choice-btn p-3 rounded text-left">B. AB, AD, AA'</button>
+                            <button onclick="answerQuestion('q7', this, false, 'Sai! Đây là 4 cạnh của mặt đáy ABCD, chúng tạo thành một hình chữ nhật nên chỉ bằng nhau từng đôi một.')" class="choice-btn p-3 rounded text-left">C. AB, BC, CD, DA</button>
+                            <button onclick="answerQuestion('q7', this, false, 'Sai! Trong nhóm này có cạnh chiều cao, không bằng các cạnh chiều dài nằm ngang.')" class="choice-btn p-3 rounded text-left">D. AB, A'B', C'D', BB'</button>
+                        </div>
+                        <div id="hint-q7" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q8 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 8: Sự khác biệt cốt lõi về hình dáng các mặt giữa hình hộp chữ nhật tổng quát và hình lập phương là gì?</p>
+                        <div class="grid grid-cols-1 gap-2" id="q8-opts">
+                            <button onclick="answerQuestion('q8', this, true, 'Đúng! Tính chất đặc biệt nhất của hình lập phương là sự cân bằng tuyệt đối với 6 mặt là hình vuông.')" class="choice-btn p-3 rounded text-left">A. Hình lập phương có tất cả 6 mặt đều là hình vuông bằng nhau.</button>
+                            <button onclick="answerQuestion('q8', this, false, 'Sai! Hình hộp chữ nhật thông thường có các mặt là hình chữ nhật, không bắt buộc là hình vuông.')" class="choice-btn p-3 rounded text-left">B. Hình hộp chữ nhật luôn có 6 mặt là hình vuông.</button>
+                            <button onclick="answerQuestion('q8', this, false, 'Sai! Khối có 4 mặt hình chữ nhật và 2 mặt hình vuông vẫn chỉ là hình hộp chữ nhật.')" class="choice-btn p-3 rounded text-left">C. Hình lập phương có 4 mặt là hình chữ nhật và 2 mặt là hình vuông.</button>
+                            <button onclick="answerQuestion('q8', this, false, 'Sai! Hình lập phương bắt buộc phải có các mặt là hình vuông.')" class="choice-btn p-3 rounded text-left">D. Cả hai hình đều không có mặt nào là hình vuông.</button>
+                        </div>
+                        <div id="hint-q8" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q9 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 9: Hình khai triển của một hình lập phương bao gồm bao nhiêu đa giác?</p>
+                        <div class="grid grid-cols-2 gap-2" id="q9-opts">
+                            <button onclick="answerQuestion('q9', this, true, 'Chính xác! Khi mở bung một hình lập phương, ta nhận được 6 mặt, và tất cả đều là các hình vuông giống hệt nhau.')" class="choice-btn p-3 rounded text-left">A. 6 hình vuông bằng nhau</button>
+                            <button onclick="answerQuestion('q9', this, false, 'Sai! Nếu chỉ có 4 hình vuông, khối hộp ghép lại sẽ bị hở mất 2 mặt (không có nắp và đáy).')" class="choice-btn p-3 rounded text-left">B. 4 hình vuông bằng nhau</button>
+                            <button onclick="answerQuestion('q9', this, false, 'Sai! 5 hình vuông chỉ tạo được hình hộp không nắp.')" class="choice-btn p-3 rounded text-left">C. 5 hình vuông bằng nhau</button>
+                            <button onclick="answerQuestion('q9', this, false, 'Sai! Khai triển gồm các hình chữ nhật khác nhau là của hình hộp chữ nhật, không phải hình lập phương.')" class="choice-btn p-3 rounded text-left">D. 6 hình chữ nhật có kích thước khác nhau</button>
+                        </div>
+                        <div id="hint-q9" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q10 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 10: Khẳng định nào sau đây là ĐÚNG khi nói về độ dài các cạnh của hình lập phương?</p>
+                        <div class="grid grid-cols-2 gap-2" id="q10-opts">
+                            <button onclick="answerQuestion('q10', this, true, 'ĐÚNG! Vì tất cả các mặt là hình vuông bằng nhau, nên mọi cạnh của hình lập phương đều có chung một kích thước.')" class="choice-btn p-3 rounded text-left">A. Cả 12 cạnh đều có độ dài bằng nhau.</button>
+                            <button onclick="answerQuestion('q10', this, false, 'Sai! Ngoài 4 cạnh xung quanh, 8 cạnh ở hai mặt đáy cũng bằng nhau.')" class="choice-btn p-3 rounded text-left">B. Chỉ có 4 cạnh xung quanh bằng nhau.</button>
+                            <button onclick="answerQuestion('q10', this, false, 'Sai! Các cạnh ở mặt trên và mặt dưới cũng có độ dài tương tự.')" class="choice-btn p-3 rounded text-left">C. Chỉ có các mặt bên có cạnh bằng nhau.</button>
+                            <button onclick="answerQuestion('q10', this, false, 'Sai! Ở hình lập phương, không có sự phân biệt lớn nhỏ giữa cạnh đáy và cạnh bên.')" class="choice-btn p-3 rounded text-left">D. Độ dài cạnh đáy luôn lớn hơn cạnh bên.</button>
+                        </div>
+                        <div id="hint-q10" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q11 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 11: Trong hình hộp chữ nhật ABCD.A'B'C'D', mặt phẳng chứa mặt đáy ABCD song song và bằng với mặt nào sau đây?</p>
+                        <div class="grid grid-cols-2 gap-2" id="q11-opts">
+                            <button onclick="answerQuestion('q11', this, true, 'Chính xác! Mặt A\'B\'C\'D\' là mặt trần (mặt đáy trên), nó đối diện và bằng hệt mặt đáy dưới ABCD.')" class="choice-btn p-3 rounded text-left">A. Mặt A'B'C'D'</button>
+                            <button onclick="answerQuestion('q11', this, false, 'Sai! Đây là mặt đứng phía trước, nó vuông góc với mặt đáy chứ không song song hay bằng nhau.')" class="choice-btn p-3 rounded text-left">B. Mặt ABB'A'</button>
+                            <button onclick="answerQuestion('q11', this, false, 'Sai! Mặt này là bức tường bên hông, vuông góc với mặt đáy.')" class="choice-btn p-3 rounded text-left">C. Mặt BCC'B'</button>
+                            <button onclick="answerQuestion('q11', this, false, 'Sai! Đây là mặt đứng phía sau, nó không đối diện với sàn nhà.')" class="choice-btn p-3 rounded text-left">D. Mặt CDD'C'</button>
+                        </div>
+                        <div id="hint-q11" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q12 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 12: Để tạo thành một hình hộp chữ nhật hoàn chỉnh, hình khai triển của nó bắt buộc phải có tính chất nào dưới đây?</p>
+                        <div class="grid grid-cols-1 gap-2" id="q12-opts">
+                            <button onclick="answerQuestion('q12', this, true, 'Chính xác! Hình hộp chữ nhật có 6 mặt tạo thành 3 cặp mặt đối diện (trước-sau, trên-dưới, trái-phải). Các mặt đối diện phải giống hệt nhau.')" class="choice-btn p-3 rounded text-left">A. Có 3 cặp hình chữ nhật bằng nhau tương ứng với các mặt đối diện.</button>
+                            <button onclick="answerQuestion('q12', this, false, 'Sai! Hai mặt liền kề nhau có thể có kích thước khác nhau (ví dụ: một mặt dài-cao, một mặt rộng-cao).')" class="choice-btn p-3 rounded text-left">B. Các hình chữ nhật kề nhau luôn phải bằng nhau.</button>
+                            <button onclick="answerQuestion('q12', this, false, 'Sai! Nếu 6 hình chữ nhật không tạo thành 3 cặp kích thước tương đồng, chúng sẽ không thể ghép mí khít vào nhau.')" class="choice-btn p-3 rounded text-left">C. Chỉ cần 6 hình chữ nhật bất kì ghép lại.</button>
+                            <button onclick="answerQuestion('q12', this, false, 'Sai! Chu vi bằng nhau không đồng nghĩa với việc cạnh có thể ráp nối vừa vặn với nhau.')" class="choice-btn p-3 rounded text-left">D. Các hình chữ nhật phải có chu vi bằng nhau.</button>
+                        </div>
+                        <div id="hint-q12" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q13 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 13: Từ một sợi dây thép dài 36 cm, một người uốn vừa đủ thành một khung hình lập phương. Độ dài một cạnh của khung hình lập phương đó là bao nhiêu?</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="q13-opts">
+                            <button onclick="answerQuestion('q13', this, true, 'Hoàn hảo! Khung hình lập phương có 12 cạnh bằng nhau. Do đó, độ dài 1 cạnh = 36 chia 12 = 3 cm.')" class="choice-btn p-3 rounded">A. 3 cm</button>
+                            <button onclick="answerQuestion('q13', this, false, 'Sai! Nếu mỗi cạnh 4 cm thì tổng dây cần dùng là 4 x 12 = 48 cm.')" class="choice-btn p-3 rounded">B. 4 cm</button>
+                            <button onclick="answerQuestion('q13', this, false, 'Sai! Phép tính này sai vì hình lập phương có 12 cạnh, không phải 6 cạnh.')" class="choice-btn p-3 rounded">C. 6 cm</button>
+                            <button onclick="answerQuestion('q13', this, false, 'Sai! Phép chia 36 cho 4 là sai, hình lập phương có tận 12 cạnh.')" class="choice-btn p-3 rounded">D. 9 cm</button>
+                        </div>
+                        <div id="hint-q13" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q14 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 14: Một khung dây thép hình hộp chữ nhật có chiều dài 5 cm, chiều rộng 4 cm, chiều cao 3 cm. Tổng độ dài tất cả các cạnh của khung dây là bao nhiêu?</p>
+                        <div class="grid grid-cols-2 gap-2" id="q14-opts">
+                            <button onclick="answerQuestion('q14', this, true, 'Chính xác! Hình hộp có 4 cạnh dài, 4 cạnh rộng, 4 cạnh cao. Tổng = 4 x (5 + 4 + 3) = 48 cm.')" class="choice-btn p-3 rounded text-left">A. 48 cm</button>
+                            <button onclick="answerQuestion('q14', this, false, 'Sai! Đây mới chỉ là tổng của 1 chiều dài, 1 chiều rộng và 1 chiều cao.')" class="choice-btn p-3 rounded text-left">B. 12 cm</button>
+                            <button onclick="answerQuestion('q14', this, false, 'Sai! Chưa nhân đủ cho 4 nhóm cạnh của mỗi kích thước.')" class="choice-btn p-3 rounded text-left">C. 24 cm</button>
+                            <button onclick="answerQuestion('q14', this, false, 'Sai! Đây là kết quả của phép nhân 5 x 4 x 3, tức là tính thể tích chứ không phải chu vi các cạnh.')" class="choice-btn p-3 rounded text-left">D. 60 cm</button>
+                        </div>
+                        <div id="hint-q14" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+
+                    <!-- Q15 -->
+                    <div class="bg-slate-800 p-4 border border-slate-700 rounded-lg">
+                        <p class="font-semibold mb-2 text-white">Câu 15: Hình khai triển của một khối hộp chữ nhật gồm có mấy mặt phẳng?</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="q15-opts">
+                            <button onclick="answerQuestion('q15', this, true, 'Chính xác! Khi cắt và trải phẳng một khối hộp 3D, ta thu được một mạng lưới 2D gồm chính xác 6 mặt đa giác (thường là hình chữ nhật).')" class="choice-btn p-3 rounded">A. 6 đa giác</button>
+                            <button onclick="answerQuestion('q15', this, false, 'Sai! 8 là số đỉnh của hình hộp, không phải số mặt để khai triển.')" class="choice-btn p-3 rounded">B. 8 đa giác</button>
+                            <button onclick="answerQuestion('q15', this, false, 'Sai! 12 là số đoạn thẳng (cạnh), không phải số đa giác phẳng.')" class="choice-btn p-3 rounded">C. 12 đa giác</button>
+                            <button onclick="answerQuestion('q15', this, false, 'Sai! Nếu chỉ có 4 mặt thì đây là hình chóp tam giác hoặc một ống rỗng hai đầu.')" class="choice-btn p-3 rounded">D. 4 đa giác</button>
+                        </div>
+                        <div id="hint-q15" class="mt-2 text-sm font-medium hidden-element"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal Hết giờ / Hoàn thành -->
+    <div id="end-modal" class="fixed inset-0 bg-slate-950 bg-opacity-95 hidden-element flex justify-center items-center z-50 p-4">
+        <div class="bg-slate-800 p-8 rounded-xl max-w-md w-full text-center border-2 border-sky-500 shadow-2xl shadow-sky-500/50">
+            <h2 id="end-title" class="text-3xl font-black mb-2"></h2>
+            <p class="text-slate-300 mb-6">Trạm kiểm soát ghi nhận mức năng lượng thu thập:</p>
+            <div class="text-6xl font-black text-yellow-400 mb-6 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]"><span id="final-score"></span> XP</div>
+            <p class="text-lg text-emerald-400 font-bold mb-6" id="end-message"></p>
+            <button onclick="location.reload()" class="bg-sky-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-sky-500 w-full transition">
+                <i class="fa-solid fa-rotate-right mr-2"></i>Thực hiện lại chiến dịch
+            </button>
+        </div>
+    </div>
+
+    <!-- AUDIO EFFECTS -->
+    <audio id="snd-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="snd-wrong" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
+    <audio id="snd-win" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+
+    <script>
+        // --- GAME STATE ---
+        let score = 0;
+        let timeLeft = 25 * 60; // 25 minutes
+        let timerInterval;
+        // Tracking 15 questions
+        let answeredQuestions = {};
+        for(let i=1; i<=15; i++) answeredQuestions['q'+i] = false;
+        let explorationDone = false;
+
+        // --- UTILS ---
+        function playSound(id) {
+            const sound = document.getElementById(id);
+            if(sound) {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.log("Audio play prevented by browser"));
+            }
+        }
+
+        function updateScore(points) {
+            score += points;
+            const display = document.getElementById('score-display');
+            display.innerText = score;
+            display.parentElement.classList.add('animate-pulse', 'bg-yellow-600');
+            setTimeout(() => display.parentElement.classList.remove('animate-pulse', 'bg-yellow-600'), 500);
+        }
+
+        // --- CORE FLOW ---
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden-element');
+            document.getElementById('hud').classList.remove('hidden-element');
+            document.getElementById('main-content').classList.remove('hidden-element');
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer-display').innerHTML = `<i class="fa-solid fa-stopwatch mr-2"></i>${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+                
+                if(timeLeft <= 60) {
+                    document.getElementById('timer-display').classList.add('animate-pulse', 'bg-rose-600');
+                }
+                
+                if(timeLeft <= 0) {
+                    endGame("HẾT DƯỠNG KHÍ!", "Hệ thống đã tự động ngắt kết nối để đảm bảo an toàn.");
+                }
+            }, 1000);
+        }
+
+        function endGame(title, message) {
+            clearInterval(timerInterval);
+            document.getElementById('end-modal').classList.remove('hidden-element');
+            document.getElementById('end-title').innerText = title;
+            document.getElementById('end-title').className = title.includes("HOÀN TẤT") ? "text-3xl font-black mb-2 text-emerald-400" : "text-3xl font-black mb-2 text-rose-500";
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('end-message').innerText = message;
+            playSound('snd-win');
+        }
+
+        function switchTab(tabId) {
+            document.getElementById('tab-hhcn').classList.add('hidden-element');
+            document.getElementById('tab-hlp').classList.add('hidden-element');
+            document.getElementById('tab-khaitrien').classList.add('hidden-element');
+            document.getElementById('tab-exam').classList.add('hidden-element');
+            
+            // Reset buttons
+            const btns = ['btn-hhcn', 'btn-hlp', 'btn-khaitrien', 'btn-exam'];
+            btns.forEach(btn => {
+                document.getElementById(btn).classList.remove('bg-sky-600', 'text-white', 'border-sky-400');
+                document.getElementById(btn).classList.add('bg-slate-800', 'text-slate-500', 'border-slate-700');
+            });
+
+            document.getElementById(tabId).classList.remove('hidden-element');
+            document.getElementById(tabId).classList.add('fade-in');
+            
+            // Highlight active button
+            const activeBtn = tabId.replace('tab-', 'btn-');
+            document.getElementById(activeBtn).classList.remove('bg-slate-800', 'text-slate-500', 'border-slate-700');
+            document.getElementById(activeBtn).classList.add('bg-sky-600', 'text-white', 'border-sky-400');
+        }
+
+        // --- SPECIFIC LOGIC FOR EXPLORATION ---
+        function checkExploration() {
+            if(explorationDone) return;
+            const d = document.getElementById('hhcn-dinh').value;
+            const c = document.getElementById('hhcn-canh').value;
+            const m = document.getElementById('hhcn-mat').value;
+            const feedback = document.getElementById('explore-feedback');
+
+            if(d === '8' && c === '12' && m === '6') {
+                explorationDone = true;
+                feedback.classList.remove('hidden-element');
+                feedback.className = 'mt-4 font-bold text-emerald-400 bg-emerald-900/30 border border-emerald-500 p-3 rounded fade-in';
+                feedback.innerHTML = '<i class="fa-solid fa-satellite-dish mr-2"></i> Khớp nối thành công! Chỉ huy đếm rất chuẩn (+10 XP). Dữ liệu thiết kế đã được mở khóa ở bên dưới.';
+                updateScore(10);
+                playSound('snd-correct');
+                
+                document.getElementById('hhcn-dinh').disabled = true;
+                document.getElementById('hhcn-canh').disabled = true;
+                document.getElementById('hhcn-mat').disabled = true;
+
+                setTimeout(() => {
+                    document.getElementById('hhcn-theory').classList.remove('hidden-element');
+                    document.getElementById('hhcn-theory').scrollIntoView({ behavior: 'smooth' });
+                }, 1500);
+            } else if (d !== "" && c !== "" && m !== "") {
+                feedback.classList.remove('hidden-element');
+                feedback.className = 'mt-4 font-bold text-rose-400 bg-rose-900/30 border border-rose-500 p-3 rounded fade-in';
+                let hintText = "Thông số sai lệch! ";
+                if (d !== '8') hintText += "Hãy đếm lại Đỉnh. ";
+                if (c !== '12') hintText += "Hãy đếm lại Cạnh. ";
+                if (m !== '6') hintText += "Hãy đếm lại Mặt.";
+                feedback.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-2"></i> ' + hintText;
+                playSound('snd-wrong');
+            }
+        }
+
+        // --- SPECIFIC LOGIC FOR QUESTIONS ---
+        function answerQuestion(qId, btnElement, isCorrect, hintText) {
+            if(answeredQuestions[qId]) return;
+
+            const container = document.getElementById(qId + '-opts');
+            const buttons = container.getElementsByTagName('button');
+            const hintDiv = document.getElementById('hint-' + qId);
+
+            if (isCorrect) {
+                playSound('snd-correct');
+                btnElement.classList.add('correct');
+                btnElement.innerHTML += ' <i class="fa-solid fa-check float-right mt-1"></i>';
+                updateScore(10);
+                answeredQuestions[qId] = true;
+                
+                hintDiv.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> ' + hintText;
+                hintDiv.className = 'mt-3 text-sm font-bold text-emerald-400 fade-in bg-emerald-900/20 p-2 rounded';
+                hintDiv.classList.remove('hidden-element');
+
+                for(let b of buttons) { b.classList.add('disabled'); }
+
+                // Check unlocks
+                if (answeredQuestions['q1'] && answeredQuestions['q2']) {
+                    document.getElementById('unlock-hlp-btn').classList.remove('hidden-element');
+                }
+                if (qId === 'q3') {
+                    setTimeout(() => {
+                        document.getElementById('hlp-theory').classList.remove('hidden-element');
+                        document.getElementById('hlp-theory').scrollIntoView({ behavior: 'smooth' });
+                    }, 1500);
+                }
+                if (answeredQuestions['q4'] && answeredQuestions['q5']) {
+                    document.getElementById('unlock-khaitrien-btn').classList.remove('hidden-element');
+                }
+
+                // Check end game (all 15 questions answered)
+                let allAnswered = true;
+                for(let i=1; i<=15; i++) {
+                    if(!answeredQuestions['q'+i]) { allAnswered = false; break; }
+                }
+                if (allAnswered) {
+                    setTimeout(() => endGame("CHIẾN DỊCH HOÀN TẤT!", "Xuất sắc! Ngài đã thiết kế thành công Trạm Không Gian Alpha và đạt số điểm tuyệt đối!"), 2000);
+                }
+            } else {
+                playSound('snd-wrong');
+                btnElement.classList.add('incorrect');
+                btnElement.classList.add('disabled');
+                btnElement.innerHTML += ' <i class="fa-solid fa-xmark float-right mt-1"></i>';
+                
+                hintDiv.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1"></i> ' + hintText;
+                hintDiv.className = 'mt-3 text-sm font-bold text-rose-400 fade-in bg-rose-900/20 p-2 rounded border border-rose-800';
+                hintDiv.classList.remove('hidden-element');
+            }
+        }
+
+        function unlockHLP() {
+            const btn = document.getElementById('btn-hlp');
+            btn.removeAttribute('disabled');
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            document.getElementById('icon-lock-hlp').className = 'fa-solid fa-unlock text-yellow-400 mr-2';
+            switchTab('tab-hlp');
+        }
+
+        function unlockKhaiTrien() {
+            const btn = document.getElementById('btn-khaitrien');
+            btn.removeAttribute('disabled');
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            document.getElementById('icon-lock-khaitrien').className = 'fa-solid fa-unlock text-yellow-400 mr-2';
+            switchTab('tab-khaitrien');
+        }
+
+        function unlockExam() {
+            const btn = document.getElementById('btn-exam');
+            btn.removeAttribute('disabled');
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            document.getElementById('icon-lock-exam').className = 'fa-solid fa-unlock text-yellow-400 mr-2';
+            switchTab('tab-exam');
+        }
+    </script>
+</body>
+</html>
